@@ -8,6 +8,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Promotions from './pages/Promotions';
 import About from './pages/About';
 import UsefulInfo from './pages/UsefulInfo';
+import WeatherWidget from './components/WeatherWidget';
 import { useAuth } from './hooks/useAuth';
 import { ShieldCheck, Home as HomeIcon, Tag, UserCircle, LogOut, Info, PlusCircle, ShoppingBag } from 'lucide-react';
 import { useEffect } from 'react';
@@ -37,9 +38,12 @@ function Navigation() {
     <>
       {!isLandingPage && (
         <header className="navbar">
-          <Link to="/" className="logo">
-            <img src="header-logo.png" alt="La Docta Vende" style={{ height: '40px' }} />
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <Link to="/" className="logo">
+              <img src="header-logo.png" alt="La Docta Vende" style={{ height: '40px' }} />
+            </Link>
+            <WeatherWidget />
+          </div>
           <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}>
             {isAdmin && (
               <Link to="/admin" style={{ color: 'var(--primary)', display: 'flex' }} title="Admin">
