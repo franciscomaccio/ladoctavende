@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { recordSiteVisit } from '../lib/analytics';
 import { Home, Tag, ShoppingBag, PlusCircle, Info } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import WeatherWidget from '../components/WeatherWidget';
 
 const Index: React.FC = () => {
     const navigate = useNavigate();
@@ -49,6 +50,11 @@ const Index: React.FC = () => {
                         filter: 'drop-shadow(0 0 20px rgba(234, 179, 8, 0.3))'
                     }}
                 />
+            </div>
+
+            {/* Weather */}
+            <div className="animate-fade-in" style={{ marginBottom: '0.6rem', animationDelay: '0.15s', position: 'relative', zIndex: 10 }}>
+                <WeatherWidget label="Clima en Docta" variant="dark" />
             </div>
 
             {/* Slogan */}

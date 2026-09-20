@@ -37,7 +37,12 @@ interface CurrentWeather {
     weather_code: number;
 }
 
-export default function WeatherWidget() {
+interface WeatherWidgetProps {
+    label?: string;
+    variant?: 'light' | 'dark';
+}
+
+export default function WeatherWidget({ label, variant = 'light' }: WeatherWidgetProps) {
     const [weather, setWeather] = useState<CurrentWeather | null>(null);
     const [open, setOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -79,27 +84,32 @@ export default function WeatherWidget() {
 
     if (!weather) return null;
 
-    const [label, Icon] = weatherInfo(weather.weather_code);
+    const [condLabel, Icon] = weatherInfo(weather.weather_code);
+    const isDark = variant === 'dark';
 
     return (
-        <div ref={containerRef} style={{ position: 'relative' }}>
+        <div ref={containerRef} style={{ position: 'relative', display: 'inline-block' }}>
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
-                title={label}
+                title={condLabel}
                 style={{
-                    display: 'flex', alignItems: 'center', gap: '4px',
-                    background: 'rgba(0, 155, 58, 0.08)', border: 'none', borderRadius: '999px',
-                    padding: '5px 10px', cursor: 'pointer', color: 'var(--text-main)'
+                    display: 'flex', alignItems: 'center', gap: '6px',
+                    background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0, 155, 58, 0.08)',
+                    border: isDark ? '1px solid rgba(255,255,255,0.15)' : 'none',
+                    borderRadius: '999px',
+                    padding: label ? '6px 14px' : '5px 10px', cursor: 'pointer',
+                    color: isDark ? 'rgba(255,255,255,0.9)' : 'var(--text-main)'
                 }}
             >
-                <Icon size={18} color="var(--primary)" />
+                <Icon size={18} color={isDark ? '#fedf00' : 'var(--primary)'} />
+                {label && <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>{label}</span>}
                 <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{Math.round(weather.temperature_2m)}°C</span>
             </button>
 
             {open && (
                 <div style={{
-                    position: 'absolute', top: 'calc(100% + 8px)', left: 0,
+                    position: 'absolute', top: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)',
                     background: 'white', borderRadius: '16px', border: '1px solid var(--border-light)',
                     boxShadow: '0 20px 25px -5px rgba(0,0,0,0.15)', padding: '1rem', width: '220px', zIndex: 200
                 }}>
@@ -110,7 +120,7 @@ export default function WeatherWidget() {
                         <Icon size={36} color="var(--primary)" />
                         <div>
                             <div style={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1 }}>{Math.round(weather.temperature_2m)}°C</div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{label}</div>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{condLabel}</div>
                         </div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
