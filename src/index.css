@@ -421,4 +421,346 @@ footer {
   animation: none;
   transform: scale(1.08);
   background-color: #fee2e2;
-}
+}
+/* ===== Panel Administrador ===== */
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-header-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #7f1d1d;
+  min-width: 0;
+}
+
+.admin-header-title h1 {
+  color: #7f1d1d;
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.admin-today-pill {
+  background: #fef2f2;
+  color: #991b1b;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid #fee2e2;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  background: #e5e7eb;
+  border-radius: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.95rem;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.admin-tab.active {
+  background: var(--primary);
+  color: white;
+  box-shadow: 0 2px 6px rgba(0, 155, 58, 0.3);
+}
+
+.admin-tab-label-short {
+  display: none;
+}
+
+.admin-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.admin-filters {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.admin-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-item-card {
+  background: white;
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.admin-badge-ok {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+.admin-badge-off {
+  background: rgba(239, 68, 68, 0.1);
+  color: #b91c1c;
+}
+
+.admin-chip {
+  font-size: 0.72rem;
+  background: #f3f4f6;
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.admin-mini-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.admin-mini-stats > div {
+  background: #f9fafb;
+  border-radius: 10px;
+  padding: 0.4rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  gap: 1px;
+}
+
+.admin-mini-stats small {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .admin-page {
+    padding: 0.75rem 0.75rem 6rem;
+  }
+
+  .admin-header {
+    margin-bottom: 0.85rem;
+  }
+
+  .admin-header-title {
+    gap: 0.5rem;
+  }
+
+  .admin-header-title h1 {
+    font-size: 1.1rem;
+  }
+
+  .admin-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    overflow: visible;
+    margin-bottom: 1rem;
+    padding: 0.3rem;
+    gap: 0.3rem;
+  }
+
+  .admin-tab {
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.5rem 0.15rem;
+    font-size: 0.68rem;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+
+  .admin-tab-label-full {
+    display: none;
+  }
+
+  .admin-tab-label-short {
+    display: inline;
+  }
+
+  .admin-toolbar {
+    justify-content: stretch;
+    margin-bottom: 0.75rem;
+  }
+
+  .admin-toolbar > button {
+    width: 100%;
+  }
+
+  .admin-page .glass-card {
+    padding: 0.85rem !important;
+  }
+
+  .admin-page .admin-panel-card {
+    padding: 0 !important;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .admin-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .admin-filters > * {
+    min-width: 0 !important;
+  }
+
+  .admin-filters > input,
+  .admin-filters > button {
+    grid-column: span 2;
+  }
+
+  .admin-filters > button {
+    padding: 0.55rem 1rem !important;
+  }
+
+  .admin-item-card .btn-primary {
+    padding: 9px !important;
+  }
+}
+
+/* ===== Generador de historias IG ===== */
+.story-gen {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.story-controls {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.story-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.story-context span {
+  background: #f3f4f6;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.story-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.story-actions .story-btn-ig {
+  grid-column: span 2;
+  background: linear-gradient(45deg, #f09433, #dc2743 50%, #bc1888);
+  padding: 12px;
+}
+
+.story-actions .story-btn-secondary {
+  background: white;
+  color: var(--text-main);
+  border: 1px solid var(--border-light);
+  font-size: 0.85rem;
+  padding: 10px 8px;
+}
+
+.story-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.story-preview {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.story-preview img {
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 9 / 16;
+  border-radius: 18px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+  transition: opacity 0.2s;
+}
+
+.story-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
+.spin {
+  animation: story-spin 1s linear infinite;
+}
+
+@keyframes story-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+  .story-gen {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .story-preview img {
+    max-width: 78vw;
+  }
+}
