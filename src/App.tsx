@@ -9,6 +9,7 @@ import Promotions from './pages/Promotions';
 import About from './pages/About';
 import UsefulInfo from './pages/UsefulInfo';
 import WeatherWidget from './components/WeatherWidget';
+import InstallAppPrompt from './components/InstallAppPrompt';
 import { useAuth } from './hooks/useAuth';
 import { ShieldCheck, Home as HomeIcon, Tag, UserCircle, LogOut, Info, PlusCircle, ShoppingBag } from 'lucide-react';
 import { useEffect } from 'react';
@@ -113,6 +114,8 @@ function Navigation() {
           </Link>
         </nav>
       )}
+
+      <InstallAppPrompt />
     </>
   );
 }
