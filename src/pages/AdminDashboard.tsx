@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
-import { CheckCircle, XCircle, Settings, LayoutDashboard, Calendar, Users, TrendingUp, BarChart3, PieChart, UserPlus, Trash2, RotateCw, Upload, Scissors, Mail, CreditCard, MessageCircle, Pencil, Eye, EyeOff, Home, ShoppingBag, Zap, Building2, Search, LogIn } from 'lucide-react';
+import { CheckCircle, XCircle, Settings, LayoutDashboard, Calendar, Users, TrendingUp, BarChart3, PieChart, UserPlus, Trash2, RotateCw, Upload, Scissors, Mail, CreditCard, MessageCircle, Pencil, Eye, EyeOff, Home, ShoppingBag, Zap, Building2, Search, LogIn, Instagram } from 'lucide-react';
 import { BusinessStatsModal } from '../components/BusinessStatsModal';
 import { TransferBusinessModal } from '../components/TransferBusinessModal';
 import { RegisteredUsersModal } from '../components/RegisteredUsersModal';
@@ -12,6 +12,8 @@ import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, A
 import { isSubscriptionExpired, toEndOfDayISO } from '../utils/dateUtils';
 import Cropper from 'react-easy-crop';
 import { getCroppedImg } from '../utils/imageUtils';
+import { useIsMobile } from '../hooks/useIsMobile';
+import InstagramStoryGenerator from '../components/InstagramStoryGenerator';
 
 interface Business {
     id: string;
@@ -27,6 +29,8 @@ interface Business {
     location_lat?: number | null;
     location_lng?: number | null;
     type?: 'business' | 'classified';
+    manual_reminder_sent_at?: string | null;
+    manual_reminder_count?: number;
     profiles?: { email: string };
 }
 
@@ -63,6 +67,7 @@ interface UserAuditData {
 
 export default function AdminDashboard() {
     const { isAdmin } = useAuth();
+    const isMobile = useIsMobile();
     const [businesses, setBusinesses] = useState<Business[]>([]);
     const [loading, setLoading] = useState(true);
     const [prices, setPrices] = useState<Record<string, { original: number, promo: number, active: boolean }>>({
@@ -986,77 +991,194 @@ export default function AdminDashboard() {
         }
     };
 
+    const ADMIN_TABS = [
+        { id: 'businesses', label: 'Negocios', short: 'Negocios', icon: <LayoutDashboard size={18} /> },
+        { id: 'stats', label: 'Estadísticas', short: 'Stats', icon: <BarChart3 size={18} /> },
+        { id: 'story', label: 'Historia IG', short: 'Historia', icon: <Instagram size={18} /> },
+        { id: 'audit', label: 'Auditoría', short: 'Auditoría', icon: <Users size={18} /> },
+        { id: 'prices', label: 'Precios', short: 'Precios', icon: <CreditCard size={18} /> },
+        { id: 'promo', label: 'Pop-up Promo', short: 'Pop-up', icon: <Settings size={18} /> },
+        { id: 'emails', label: 'Gestión Emails', short: 'Emails', icon: <Mail size={18} /> },
+        { id: 'useful_info', label: 'Información Útil', short: 'Info útil', icon: <MessageCircle size={18} /> }
+    ];
+
+    const renderBusinessActions = (business: Business, isExpired: boolean, compact = false) => (
+            <div style={{ display: 'flex', gap: '0.4rem', justifyContent: compact ? 'flex-start' : 'center', flexWrap: compact ? 'wrap' : 'nowrap' }}>
+                <button
+                    onClick={() => setSelectedBusinessForStats({ id: business.id, name: business.name })}
+                    className="btn-primary"
+                    title="Estadísticas"
+                    style={{
+                        padding: '8px',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-light)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                    }}
+                >
+                    <BarChart3 size={16} />
+                </button>
+                <button
+                    onClick={() => setSelectedBusinessForEdit(business)}
+                    className="btn-primary"
+                    title="Editar Información"
+                    style={{
+                        padding: '8px',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-light)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                    }}
+                >
+                    <Pencil size={16} />
+                </button>
+                <div 
+                    title={business.phone ? "WhatsApp Dueño" : "Sin WhatsApp"}
+                    style={{
+                        padding: '8px',
+                        background: business.phone ? 'var(--whatsapp)' : 'rgba(255,255,255,0.05)',
+                        color: business.phone ? 'white' : 'var(--text-muted)',
+                        border: business.phone ? 'none' : '1px solid var(--border-light)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: '8px',
+                        opacity: business.phone ? 1 : 0.4
+                    }}
+                >
+                    {business.phone ? (
+                        <a
+                            href={`https://wa.me/${business.phone.replace(/\D/g, '')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: 'inherit', display: 'flex', alignItems: 'center', textDecoration: 'none' }}
+                        >
+                            <MessageCircle size={16} />
+                        </a>
+                    ) : (
+                        <MessageCircle size={16} />
+                    )}
+                </div>
+                <button
+                    onClick={() => setSelectedBusinessForTransfer({ id: business.id, name: business.name })}
+                    className="btn-primary"
+                    title="Transferir Negocio"
+                    style={{
+                        padding: '8px',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-light)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                    }}
+                >
+                    <UserPlus size={16} />
+                </button>
+                <button
+                    onClick={() => handleSendReminder(business)}
+                    disabled={!isExpired || sendingReminderId === business.id}
+                    className="btn-primary"
+                    title={!isExpired ? "El negocio aún no está vencido" : `Enviar Recordatorio de Vencimiento.\nEnvíos manuales: ${business.manual_reminder_count || 0}\nÚltimo: ${business.manual_reminder_sent_at ? new Date(business.manual_reminder_sent_at).toLocaleDateString('es-AR') : 'Nunca'}`}
+                    style={{
+                        padding: '8px',
+                        background: isExpired ? 'rgba(59, 130, 246, 0.1)' : 'rgba(255,255,255,0.05)',
+                        color: isExpired ? '#3b82f6' : 'var(--text-muted)',
+                        border: isExpired ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid var(--border-light)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: (!isExpired || sendingReminderId === business.id) ? 0.4 : 1,
+                        cursor: !isExpired ? 'not-allowed' : 'pointer'
+                    }}
+                >
+                    <Mail size={16} />
+                </button>
+                <button
+                    onClick={() => toggleActive(business.id, business.active)}
+                    className="btn-primary"
+                    title={business.active ? 'Ocultar Negocio' : 'Mostrar Negocio'}
+                    style={{
+                        padding: '8px',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: business.active ? '#22c55e' : '#ef4444',
+                        border: `1px solid ${business.active ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                    }}
+                >
+                    {business.active ? <Eye size={18} /> : <EyeOff size={18} />}
+                </button>
+                <button
+                    onClick={() => setSelectedBusinessForActivation(business)}
+                    className="btn-primary"
+                    title="Activar Manualmente (Pago verificado)"
+                    style={{
+                        padding: '8px',
+                        background: 'rgba(251, 191, 36, 0.1)',
+                        color: '#fbbf24',
+                        border: '1px solid rgba(251, 191, 36, 0.3)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                    }}
+                >
+                    <Zap size={16} />
+                </button>
+                <button
+                    onClick={() => handleDeleteBusiness(business.id, business.name)}
+                    className="btn-primary"
+                    title="Eliminar DEFINITIVAMENTE"
+                    style={{
+                        padding: '8px',
+                        background: 'rgba(239, 68, 68, 0.1)',
+                        color: '#ef4444',
+                        border: '1px solid rgba(239, 68, 68, 0.3)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                    }}
+                >
+                    <Trash2 size={16} />
+                </button>
+            </div>
+    );
+
     if (!isAdmin) {
         return <div className="container"><h1>Acceso Denegado</h1></div>;
     }
 
     return (
-        <div className="container-wide">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: '#7f1d1d' }}>
-                    <LayoutDashboard size={24} />
-                    <h1 style={{ color: '#7f1d1d', margin: 0, fontSize: '1.25rem' }}>Panel Administrador</h1>
-                    <div style={{ 
-                        background: '#fef2f2', 
-                        color: '#991b1b', 
-                        padding: '0.25rem 0.75rem', 
-                        borderRadius: '20px', 
-                        fontSize: '0.85rem', 
-                        fontWeight: '700',
-                        border: '1px solid #fee2e2',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        boxShadow: '0 2px 4px rgba(127, 29, 29, 0.05)'
-                    }}>
-                        <Users size={14} />
-                        Hoy: {generalStats.todayVisits}
-                    </div>
+        <div className="container-wide admin-page">
+            <div className="admin-header">
+                <div className="admin-header-title">
+                    <LayoutDashboard size={22} />
+                    <h1>Panel Administrador</h1>
+                </div>
+                <div className="admin-today-pill">
+                    <Users size={14} />
+                    Hoy: {generalStats.todayVisits}
                 </div>
             </div>
 
             {/* Tab Navigation */}
-            <div className="glass-card" style={{ 
-                display: 'flex', 
-                gap: '0.25rem', 
-                padding: '0.4rem', 
-                marginBottom: '2rem', 
-                overflowX: 'auto',
-                background: 'rgba(0,0,0,0.2)',
-                borderRadius: '12px',
-                border: '1px solid var(--glass-border)',
-                WebkitOverflowScrolling: 'touch'
-            }}>
-                {[
-                    { id: 'businesses', label: 'Negocios', icon: <LayoutDashboard size={18} /> },
-                    { id: 'stats', label: 'Estadísticas', icon: <BarChart3 size={18} /> },
-                    { id: 'audit', label: 'Auditoría', icon: <Users size={18} /> },
-                    { id: 'prices', label: 'Precios', icon: <CreditCard size={18} /> },
-                    { id: 'promo', label: 'Pop-up Promo', icon: <Settings size={18} /> },
-                    { id: 'emails', label: 'Gestión Emails', icon: <Mail size={18} /> },
-                    { id: 'useful_info', label: 'Información Útil', icon: <MessageCircle size={18} /> }
-                ].map((tab) => (
+            <div className="admin-tabs" role="tablist">
+                {ADMIN_TABS.map((tab) => (
                     <button
                         key={tab.id}
+                        role="tab"
+                        aria-selected={activeTab === tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.6rem',
-                            padding: '0.6rem 1.25rem',
-                            borderRadius: '8px',
-                            border: 'none',
-                            background: activeTab === tab.id ? 'var(--primary)' : 'transparent',
-                            color: activeTab === tab.id ? 'white' : 'var(--text-main)',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                            fontWeight: '600',
-                            fontSize: '0.85rem',
-                            whiteSpace: 'nowrap'
-                        }}
+                        className={`admin-tab${activeTab === tab.id ? ' active' : ''}`}
                     >
                         {tab.icon}
-                        {tab.label}
+                        <span className="admin-tab-label-full">{tab.label}</span>
+                        <span className="admin-tab-label-short">{tab.short}</span>
                     </button>
                 ))}
             </div>
@@ -1120,6 +1242,52 @@ export default function AdminDashboard() {
                     {auditLoading ? (
                         <p>Cargando auditoría de usuarios...</p>
                     ) : (
+                        isMobile ? (
+                        <div className="admin-card-list">
+                            <select
+                                className="input-field"
+                                value={`${auditSortConfig.key}:${auditSortConfig.direction}`}
+                                onChange={(e) => {
+                                    const [key, direction] = e.target.value.split(':');
+                                    setAuditSortConfig({ key: key as keyof UserAuditData, direction: direction as 'asc' | 'desc' });
+                                }}
+                                style={{ margin: 0, padding: '8px 12px', fontSize: '0.9rem' }}
+                            >
+                                <option value="totalIncome:desc">Ordenar: mayor ingreso</option>
+                                <option value="totalVisits:desc">Ordenar: más visitas</option>
+                                <option value="totalLogins:desc">Ordenar: más ingresos al sistema</option>
+                                <option value="totalBusinesses:desc">Ordenar: más negocios</option>
+                                <option value="lastExpiration:desc">Ordenar: vencimiento más lejano</option>
+                                <option value="email:asc">Ordenar: email A-Z</option>
+                            </select>
+                            {processedAuditData.map((u) => (
+                                <div key={u.id} className="admin-item-card">
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                                            <Mail size={14} color="var(--primary)" style={{ flexShrink: 0 }} />
+                                            <span style={{ fontSize: '0.88rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</span>
+                                        </div>
+                                        <span style={{ fontWeight: 800, color: u.totalIncome > 0 ? '#10b981' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                                            ${u.totalIncome.toLocaleString()}
+                                        </span>
+                                    </div>
+                                    <div className="admin-mini-stats">
+                                        <div><Building2 size={12} /> {u.totalBusinesses}<small>negocios</small></div>
+                                        <div style={{ color: u.activeBusinesses > 0 ? '#10b981' : undefined }}><CheckCircle size={12} /> {u.activeBusinesses}<small>activos</small></div>
+                                        <div><Eye size={12} /> {u.totalVisits.toLocaleString()}<small>visitas</small></div>
+                                        <div style={{ color: '#3b82f6' }}><LogIn size={12} /> {u.totalLogins.toLocaleString()}<small>logins</small></div>
+                                    </div>
+                                    <div style={{ fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.35rem', color: u.lastExpiration ? (isSubscriptionExpired(u.lastExpiration) ? '#ef4444' : '#10b981') : 'var(--text-muted)' }}>
+                                        <Calendar size={12} />
+                                        {u.lastExpiration ? `Vence ${new Date(u.lastExpiration).toLocaleDateString()}` : 'Sin vencimiento'}
+                                    </div>
+                                </div>
+                            ))}
+                            {processedAuditData.length === 0 && (
+                                <p style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-muted)' }}>No se encontraron registros.</p>
+                            )}
+                        </div>
+                        ) : (
                         <div className="glass-card" style={{ padding: '1rem' }}>
                             <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', width: '100%' }}>
                                 <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
@@ -1231,6 +1399,7 @@ export default function AdminDashboard() {
                                 </table>
                             </div>
                         </div>
+                        )
                     )}
                 </>
             )}
@@ -1997,9 +2166,13 @@ export default function AdminDashboard() {
                 </div>
             )}
 
+            {activeTab === 'story' && (
+                <InstagramStoryGenerator businesses={businesses} categoryIcons={CATEGORY_ICONS} />
+            )}
+
             {activeTab === 'businesses' && (
                 <>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
+                    <div className="admin-toolbar">
                         <button 
                             onClick={() => setIsUsersModalOpen(true)} 
                             className="btn-primary" 
@@ -2018,8 +2191,8 @@ export default function AdminDashboard() {
                     {loading ? (
                         <p>Cargando negocios...</p>
                     ) : (
-                        <div className="glass-card" style={{ padding: '1rem' }}>
-                            <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                        <div className="glass-card admin-panel-card" style={{ padding: '1rem' }}>
+                            <div className="admin-filters">
                                 <input
                                     type="text"
                                     placeholder="Buscar por negocio..."
@@ -2076,8 +2249,59 @@ export default function AdminDashboard() {
                                     }}
                                 >
                                     <RotateCw size={18} />
+                                    {isMobile && <span style={{ fontSize: '0.85rem' }}>Actualizar</span>}
                                 </button>
                             </div>
+                            {isMobile ? (
+                                <div className="admin-card-list">
+                                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                        {processedBusinesses.length} resultado{processedBusinesses.length === 1 ? '' : 's'}
+                                    </div>
+                                    {processedBusinesses.map((business) => {
+                                        const isExpired = isSubscriptionExpired(business.subscription_expires_at);
+                                        return (
+                                            <div key={business.id} className="admin-item-card">
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, fontSize: '1rem', lineHeight: 1.25 }}>
+                                                            {business.type === 'classified' ? <ShoppingBag size={15} color="#1e3a8a" style={{ flexShrink: 0 }} /> : <Home size={15} color="#009b3a" style={{ flexShrink: 0 }} />}
+                                                            <span>{business.name}</span>
+                                                        </div>
+                                                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                            {business.profiles?.email || 'Sin dueño'}
+                                                        </div>
+                                                    </div>
+                                                    <span className={`admin-badge ${business.active ? 'admin-badge-ok' : 'admin-badge-off'}`}>
+                                                        {business.active ? 'Visible' : 'Oculto'}
+                                                    </span>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                                                        {business.category.split(',').map((cat, idx) => (
+                                                            <span key={idx} className="admin-chip">
+                                                                {CATEGORY_ICONS[cat.trim()] || '✨'} {cat.trim()}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: isExpired ? 'var(--error)' : 'var(--text-main)', fontWeight: 600 }}>
+                                                        <Calendar size={14} />
+                                                        <input
+                                                            type="date"
+                                                            defaultValue={business.subscription_expires_at ? business.subscription_expires_at.split('T')[0] : ''}
+                                                            onChange={(e) => handleUpdateExpiry(business.id, e.target.value)}
+                                                            style={{ background: 'transparent', border: 'none', color: 'inherit', outline: 'none', fontFamily: 'inherit', fontSize: '0.85rem', fontWeight: 600 }}
+                                                        />
+                                                    </label>
+                                                </div>
+                                                {renderBusinessActions(business, isExpired, true)}
+                                            </div>
+                                        );
+                                    })}
+                                    {processedBusinesses.length === 0 && (
+                                        <p style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-muted)' }}>No hay resultados.</p>
+                                    )}
+                                </div>
+                            ) : (
                             <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', width: '100%' }}>
                                 <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '800px' }}>
                                     <thead>
@@ -2135,150 +2359,7 @@ export default function AdminDashboard() {
                                                         </div>
                                                     </td>
                                                     <td style={{ padding: '1rem', textAlign: 'center' }}>
-                                                        <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center' }}>
-                                                            <button
-                                                                onClick={() => setSelectedBusinessForStats({ id: business.id, name: business.name })}
-                                                                className="btn-primary"
-                                                                title="Estadísticas"
-                                                                style={{
-                                                                    padding: '8px',
-                                                                    background: 'rgba(255,255,255,0.05)',
-                                                                    color: 'var(--text-main)',
-                                                                    border: '1px solid var(--border-light)',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center'
-                                                                }}
-                                                            >
-                                                                <BarChart3 size={16} />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => setSelectedBusinessForEdit(business)}
-                                                                className="btn-primary"
-                                                                title="Editar Información"
-                                                                style={{
-                                                                    padding: '8px',
-                                                                    background: 'rgba(255,255,255,0.05)',
-                                                                    color: 'var(--text-main)',
-                                                                    border: '1px solid var(--border-light)',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center'
-                                                                }}
-                                                            >
-                                                                <Pencil size={16} />
-                                                            </button>
-                                                            <div 
-                                                                title={business.phone ? "WhatsApp Dueño" : "Sin WhatsApp"}
-                                                                style={{
-                                                                    padding: '8px',
-                                                                    background: business.phone ? 'var(--whatsapp)' : 'rgba(255,255,255,0.05)',
-                                                                    color: business.phone ? 'white' : 'var(--text-muted)',
-                                                                    border: business.phone ? 'none' : '1px solid var(--border-light)',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    borderRadius: '8px',
-                                                                    opacity: business.phone ? 1 : 0.4
-                                                                }}
-                                                            >
-                                                                {business.phone ? (
-                                                                    <a
-                                                                        href={`https://wa.me/${business.phone.replace(/\D/g, '')}`}
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
-                                                                        style={{ color: 'inherit', display: 'flex', alignItems: 'center', textDecoration: 'none' }}
-                                                                    >
-                                                                        <MessageCircle size={16} />
-                                                                    </a>
-                                                                ) : (
-                                                                    <MessageCircle size={16} />
-                                                                )}
-                                                            </div>
-                                                            <button
-                                                                onClick={() => setSelectedBusinessForTransfer({ id: business.id, name: business.name })}
-                                                                className="btn-primary"
-                                                                title="Transferir Negocio"
-                                                                style={{
-                                                                    padding: '8px',
-                                                                    background: 'rgba(255,255,255,0.05)',
-                                                                    color: 'var(--text-main)',
-                                                                    border: '1px solid var(--border-light)',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center'
-                                                                }}
-                                                            >
-                                                                <UserPlus size={16} />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => handleSendReminder(business)}
-                                                                disabled={!isExpired || sendingReminderId === business.id}
-                                                                className="btn-primary"
-                                                                title={!isExpired ? "El negocio aún no está vencido" : `Enviar Recordatorio de Vencimiento.\nEnvíos manuales: ${business.manual_reminder_count || 0}\nÚltimo: ${business.manual_reminder_sent_at ? new Date(business.manual_reminder_sent_at).toLocaleDateString('es-AR') : 'Nunca'}`}
-                                                                style={{
-                                                                    padding: '8px',
-                                                                    background: isExpired ? 'rgba(59, 130, 246, 0.1)' : 'rgba(255,255,255,0.05)',
-                                                                    color: isExpired ? '#3b82f6' : 'var(--text-muted)',
-                                                                    border: isExpired ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid var(--border-light)',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    opacity: (!isExpired || sendingReminderId === business.id) ? 0.4 : 1,
-                                                                    cursor: !isExpired ? 'not-allowed' : 'pointer'
-                                                                }}
-                                                            >
-                                                                <Mail size={16} />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => toggleActive(business.id, business.active)}
-                                                                className="btn-primary"
-                                                                title={business.active ? 'Ocultar Negocio' : 'Mostrar Negocio'}
-                                                                style={{
-                                                                    padding: '8px',
-                                                                    background: 'rgba(255,255,255,0.05)',
-                                                                    color: business.active ? '#22c55e' : '#ef4444',
-                                                                    border: `1px solid ${business.active ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center'
-                                                                }}
-                                                            >
-                                                                {business.active ? <Eye size={18} /> : <EyeOff size={18} />}
-                                                            </button>
-                                                            <button
-                                                                onClick={() => setSelectedBusinessForActivation(business)}
-                                                                className="btn-primary"
-                                                                title="Activar Manualmente (Pago verificado)"
-                                                                style={{
-                                                                    padding: '8px',
-                                                                    background: 'rgba(251, 191, 36, 0.1)',
-                                                                    color: '#fbbf24',
-                                                                    border: '1px solid rgba(251, 191, 36, 0.3)',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center'
-                                                                }}
-                                                            >
-                                                                <Zap size={16} />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => handleDeleteBusiness(business.id, business.name)}
-                                                                className="btn-primary"
-                                                                title="Eliminar DEFINITIVAMENTE"
-                                                                style={{
-                                                                    padding: '8px',
-                                                                    background: 'rgba(239, 68, 68, 0.1)',
-                                                                    color: '#ef4444',
-                                                                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center'
-                                                                }}
-                                                            >
-                                                                <Trash2 size={16} />
-                                                            </button>
-                                                        </div>
+                                                        {renderBusinessActions(business, isExpired)}
                                                     </td>
                                                 </tr>
                                             );
@@ -2286,6 +2367,7 @@ export default function AdminDashboard() {
                                     </tbody>
                                 </table>
                             </div>
+                            )}
                         </div>
                     )}
                 </>
