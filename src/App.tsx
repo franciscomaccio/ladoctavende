@@ -11,7 +11,7 @@ import UsefulInfo from './pages/UsefulInfo';
 import WeatherWidget from './components/WeatherWidget';
 import InstallAppPrompt from './components/InstallAppPrompt';
 import { useAuth } from './hooks/useAuth';
-import { ShieldCheck, Home as HomeIcon, Tag, UserCircle, LogOut, Info, PlusCircle, ShoppingBag } from 'lucide-react';
+import { ShieldCheck, Home as HomeIcon, Tag, UserCircle, LogOut, Info, Plus, ShoppingBag } from 'lucide-react';
 import { useEffect } from 'react';
 import { recordUserLogin } from './lib/analytics';
 
@@ -76,7 +76,7 @@ function Navigation() {
         </header>
       )}
 
-      <main style={{ paddingBottom: isLandingPage ? '0' : '70px' }}>
+      <main style={{ paddingBottom: isLandingPage ? '0' : 'calc(76px + env(safe-area-inset-bottom))' }}>
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/negocios" element={<Home type="business" />} />
@@ -91,25 +91,27 @@ function Navigation() {
       </main>
 
       {!isLandingPage && (
-        <nav className="bottom-nav">
-          <Link to="/negocios" className={`nav-item ${location.pathname === '/negocios' ? 'active' : ''}`}>
-            <HomeIcon size={24} />
-            <span>Negocios</span>
-          </Link>
-          <Link to="/promos" className={`nav-item ${location.pathname === '/promos' ? 'active' : ''}`}>
-            <Tag size={24} />
-            <span>Promos</span>
-          </Link>
-          <Link to="/clasificados" className={`nav-item ${location.pathname === '/clasificados' ? 'active' : ''}`}>
-            <ShoppingBag size={24} />
-            <span>Clasificados</span>
-          </Link>
-          <Link to="/info-util" className={`nav-item ${location.pathname === '/info-util' ? 'active' : ''}`}>
-            <Info size={24} />
-            <span>Info Util</span>
-          </Link>
-          <Link to="/dashboard" className={`nav-item ${location.pathname === '/dashboard' ? 'active' : ''}`}>
-            <PlusCircle size={24} />
+        <nav className="bottom-nav" aria-label="Secciones">
+          {[
+            { to: '/negocios', label: 'Negocios', Icon: HomeIcon },
+            { to: '/promos', label: 'Promos', Icon: Tag },
+            { to: '/clasificados', label: 'Clasificados', Icon: ShoppingBag },
+            { to: '/info-util', label: 'Info útil', Icon: Info },
+          ].map(({ to, label, Icon }) => {
+            const active = location.pathname === to;
+            return (
+              <Link key={to} to={to} className={`nav-item ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined}>
+                <span className="nav-icon"><Icon size={22} strokeWidth={active ? 2.4 : 2} /></span>
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+          <Link
+            to="/dashboard"
+            className={`nav-item nav-cta ${['/dashboard', '/auth'].includes(location.pathname) ? 'active' : ''}`}
+            aria-current={location.pathname === '/dashboard' ? 'page' : undefined}
+          >
+            <span className="nav-icon"><Plus size={22} strokeWidth={2.6} /></span>
             <span>Publicar</span>
           </Link>
         </nav>

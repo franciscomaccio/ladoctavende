@@ -114,57 +114,23 @@ export default function Dashboard() {
     }
 
     return (
-        <div className="container-wide" style={{ paddingBottom: '100px' }}>
-            <div style={{ 
-                display: 'flex', 
-                justifyContent: 'space-between', 
-                alignItems: 'center', 
-                margin: '1.5rem 0',
-                flexWrap: 'wrap',
-                gap: '1rem'
-            }}>
-                <div style={{ flex: '1', minWidth: '200px' }}>
-                    <h1 style={{ fontSize: '1.5rem', fontWeight: '800', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', margin: 0 }}>
-                        Panel de Control
-                    </h1>
-                    <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', margin: '0.2rem 0 0' }}>{user.email}</p>
+        <div className="container-wide section-page" style={{ paddingBottom: '100px' }}>
+            <div className="section-head" style={{ marginTop: '1rem' }}>
+                <div style={{ minWidth: 0 }}>
+                    <h1>Publicar</h1>
+                    <p style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</p>
                 </div>
-                <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexShrink: 0 }}>
-                    <button
-                        className="btn-primary"
-                        style={{ 
-                            padding: '8px 16px', 
-                            background: 'var(--bg-card)', 
-                            color: 'var(--text-main)', 
-                            border: '1px solid var(--border-light)',
-                            height: '40px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem'
-                        }}
-                        onClick={() => setIsPasswordFormOpen(true)}
-                        title="Cambiar Contraseña"
-                    >
-                        <Key size={18} /> <span className="hide-mobile">Cambiar Clave</span>
+                <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                    <button type="button" className="icon-toggle" onClick={() => setIsPasswordFormOpen(true)} title="Cambiar contraseña" aria-label="Cambiar contraseña">
+                        <Key size={18} />
                     </button>
                     <button
-                        style={{ 
-                            background: 'var(--primary)', 
-                            color: 'white', 
-                            border: 'none', 
-                            borderRadius: '50%', 
-                            width: '40px', 
-                            height: '40px', 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            justifyContent: 'center', 
-                            cursor: 'pointer',
-                            flexShrink: 0
-                        }}
+                        type="button"
+                        className="icon-toggle on"
                         onClick={() => { setEditingBusiness(null); setIsFormOpen(true); }}
-                        title="Agregar Negocio"
+                        title="Agregar negocio o clasificado"
                     >
-                        <Plus size={24} />
+                        <Plus size={18} /> Nuevo
                     </button>
                 </div>
             </div>
@@ -204,142 +170,117 @@ export default function Dashboard() {
                 </div>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 {loading ? (
-                    <p style={{ textAlign: 'center' }}>Cargando tus negocios...</p>
+                    <div className="skeleton" style={{ height: 180 }} />
                 ) : businesses.length > 0 ? (
-                    businesses.map(business => (
-                        <div key={business.id} className="card" style={{ padding: '12px', display: 'flex', gap: '12px' }}>
-                            {business.image_url ? (
-                                <img src={business.image_url} alt={business.name} style={{ width: '80px', height: '100px', borderRadius: '8px', objectFit: 'cover' }} />
-                            ) : (
-                                <div style={{ width: '80px', height: '100px', background: '#f3f4f6', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <Tag size={24} color="#ccc" />
-                                </div>
-                            )}
-                            <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                    <div>
-                                        <h3 style={{ fontSize: '1rem', marginBottom: '2px' }}>{business.name}</h3>
-                                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{business.category}</span>
-                                    </div>
-                                    {(() => {
-                                        const isExpired = isSubscriptionExpired(business.subscription_expires_at);
-                                        const status = !business.active ? 'Oculto' : isExpired ? 'Vencido' : 'Visible';
-                                        const color = status === 'Visible' ? 'var(--success)' : 'var(--error)';
-                                        return (
-                                            <span style={{ fontSize: '0.7rem', fontWeight: '800', color: color, textTransform: 'uppercase' }}>
-                                                {status}
-                                            </span>
-                                        );
-                                    })()}
-                                </div>
-
-                                <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    businesses.map(business => {
+                        const isExpired = isSubscriptionExpired(business.subscription_expires_at);
+                        const status = !business.active ? 'Oculto' : isExpired ? 'Vencido' : 'Visible';
+                        return (
+                            <div key={business.id} className="owner-card">
+                                <div className="owner-card-head">
+                                    {business.image_url ? (
+                                        <img src={business.image_url} alt={business.name} />
+                                    ) : (
+                                        <div className="owner-thumb"><Tag size={22} color="#9ca3af" /></div>
+                                    )}
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <h3>{business.name}</h3>
+                                        <div className="owner-card-meta">
+                                            {business.type === 'classified' ? 'Clasificado' : 'Negocio'} · {business.category}
+                                        </div>
                                         {business.subscription_expires_at && (
-                                            <div>
-                                                {isSubscriptionExpired(business.subscription_expires_at) ? 'Expiró: ' : 'Expira: '}
-                                                {formatDate(business.subscription_expires_at)}
+                                            <div className="owner-card-meta" style={{ color: isExpired ? 'var(--error)' : undefined }}>
+                                                {isExpired ? 'Venció el ' : 'Vence el '}{formatDate(business.subscription_expires_at)}
                                             </div>
                                         )}
                                     </div>
-                                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end', flex: 1 }}>
-                                        <button
-                                            onClick={() => {
-                                                if (business.promotions && business.promotions.length >= 2) {
-                                                    alert('Sólo se permiten 2 promos por negocio.');
-                                                    return;
-                                                }
-                                                setActiveBusinessId(business.id);
-                                                setIsPromoFormOpen(true);
-                                            }}
-                                            style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '8px 12px', color: 'var(--primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: '700' }}
-                                        >
-                                            <Plus size={18} /> Promo
-                                        </button>
-                                        <button
-                                            onClick={() => setStatsBusiness({ id: business.id, name: business.name })}
-                                            style={{ background: '#f5f3ff', border: '1px solid #ddd6fe', borderRadius: '8px', padding: '8px 12px', color: '#7c3aed', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: '700' }}
-                                        >
-                                            <BarChart2 size={18} /> Estadísticas
-                                        </button>
-                                        <button
-                                            onClick={() => { setEditingBusiness(business); setIsFormOpen(true); }}
-                                            style={{ background: '#f3f4f6', border: '1px solid var(--border-light)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-main)' }}
-                                        >
-                                            <Edit2 size={18} /> Editar
-                                        </button>
-                                        <button
-                                            onClick={() => deleteBusiness(business.id)}
-                                            style={{ background: '#fef2f2', border: '1px solid #fee2e2', borderRadius: '8px', padding: '8px 12px', color: 'var(--error)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: '700' }}
-                                        >
-                                            <Trash2 size={18} /> Eliminar
-                                        </button>
-                                    </div>
+                                    <span className={`status-pill ${status === 'Visible' ? 'ok' : 'off'}`}>{status}</span>
                                 </div>
 
-                                {/* Promotions List */}
-                                <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
-                                    <div style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                        <Tag size={12} /> Promociones
-                                    </div>
+                                <div className="owner-actions">
+                                    <button
+                                        type="button"
+                                        style={{ color: 'var(--primary)' }}
+                                        onClick={() => {
+                                            if (business.promotions && business.promotions.length >= 2) {
+                                                alert('Sólo se permiten 2 promos por negocio.');
+                                                return;
+                                            }
+                                            setActiveBusinessId(business.id);
+                                            setIsPromoFormOpen(true);
+                                        }}
+                                    >
+                                        <Plus size={20} /> Promo
+                                    </button>
+                                    <button type="button" style={{ color: '#7c3aed' }} onClick={() => setStatsBusiness({ id: business.id, name: business.name })}>
+                                        <BarChart2 size={20} /> Estadísticas
+                                    </button>
+                                    <button type="button" onClick={() => { setEditingBusiness(business); setIsFormOpen(true); }}>
+                                        <Edit2 size={20} /> Editar
+                                    </button>
+                                    <button type="button" style={{ color: 'var(--error)' }} onClick={() => deleteBusiness(business.id)}>
+                                        <Trash2 size={20} /> Eliminar
+                                    </button>
+                                </div>
+
+                                <div className="owner-promos">
+                                    <div className="owner-promos-title"><Tag size={12} /> Promociones ({business.promotions?.length || 0}/2)</div>
                                     {business.promotions && business.promotions.length > 0 ? (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                            {business.promotions.map(promo => (
-                                                <div key={promo.id} style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                                                    <span style={{ fontSize: '0.85rem', fontWeight: '600', flex: 1, minWidth: '120px' }}>
-                                                        {promo.title}
-                                                        {promo.valid_until && isSubscriptionExpired(promo.valid_until) && (
-                                                            <span style={{ color: 'var(--error)', fontSize: '0.7rem', marginLeft: '8px', fontWeight: '800', border: '1px solid var(--error)', padding: '2px 4px', borderRadius: '4px' }}>
-                                                                VENCIDA
-                                                            </span>
-                                                        )}
-                                                    </span>
-                                                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                                                        <button
-                                                            onClick={() => { setEditingPromotion(promo); setActiveBusinessId(business.id); setIsPromoFormOpen(true); }}
-                                                            style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '6px', color: 'var(--text-main)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                                            title="Editar Promo"
-                                                        >
-                                                            <Edit2 size={14} />
-                                                        </button>
-                                                        <button
-                                                            onClick={() => deletePromotion(promo.id)}
-                                                            style={{ background: 'white', border: '1px solid #fee2e2', borderRadius: '6px', padding: '6px', color: 'var(--error)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                                            title="Eliminar Promo"
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                        <button
-                                                            onClick={() => setStatsBusiness({
-                                                                id: business.id,
-                                                                name: business.name,
-                                                                promoId: promo.id,
-                                                                promoTitle: promo.title
-                                                            })}
-                                                            style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '4px 8px', color: '#7c3aed', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: '600' }}
-                                                        >
-                                                            <BarChart2 size={14} /> Ver Stats
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
+                                        business.promotions.map(promo => (
+                                            <div key={promo.id} className="owner-promo">
+                                                <span className="name">
+                                                    {promo.title}
+                                                    {promo.valid_until && isSubscriptionExpired(promo.valid_until) && (
+                                                        <span style={{ color: 'var(--error)', fontSize: '0.65rem', marginLeft: '6px', fontWeight: '800' }}>VENCIDA</span>
+                                                    )}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    style={{ color: '#7c3aed' }}
+                                                    title="Ver estadísticas"
+                                                    aria-label="Ver estadísticas de la promo"
+                                                    onClick={() => setStatsBusiness({ id: business.id, name: business.name, promoId: promo.id, promoTitle: promo.title })}
+                                                >
+                                                    <BarChart2 size={16} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    title="Editar promo"
+                                                    aria-label="Editar promo"
+                                                    onClick={() => { setEditingPromotion(promo); setActiveBusinessId(business.id); setIsPromoFormOpen(true); }}
+                                                >
+                                                    <Edit2 size={16} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    style={{ color: 'var(--error)' }}
+                                                    title="Eliminar promo"
+                                                    aria-label="Eliminar promo"
+                                                    onClick={() => deletePromotion(promo.id)}
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        ))
                                     ) : (
-                                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic', padding: '4px 0' }}>
-                                            No hay promociones activas.
-                                        </div>
+                                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Todavía no cargaste promos.</div>
                                     )}
                                 </div>
                             </div>
-                        </div>
-                    ))
+                        );
+                    })
                 ) : (
-                    <div style={{ textAlign: 'center', padding: '3rem 1rem', background: 'white', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
-                        <p style={{ color: 'var(--text-muted)' }}>Todavía no has registrado ningún negocio.</p>
-                        <button className="btn-primary" style={{ margin: '1rem auto' }} onClick={() => setIsFormOpen(true)}>
-                            Registrar mi primer negocio
+                    <div className="publish-hero" style={{ flexDirection: 'column', alignItems: 'stretch', textAlign: 'center', padding: '1.75rem 1.25rem' }}>
+                        <h2>Publicá tu negocio o clasificado</h2>
+                        <p>Aparecé en La Docta Vende y recibí consultas por WhatsApp de vecinos de la zona.</p>
+                        <button
+                            className="btn-primary"
+                            style={{ margin: '1rem auto 0', background: 'white', color: 'var(--primary)', borderRadius: '999px', padding: '12px 22px' }}
+                            onClick={() => setIsFormOpen(true)}
+                        >
+                            <Plus size={18} /> Crear mi primera publicación
                         </button>
                     </div>
                 )}

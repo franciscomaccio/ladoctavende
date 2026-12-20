@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { Search, Tag, MessageCircle, MapPin, X, Globe, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Tag, MessageCircle, MapPin, Globe, CalendarClock } from 'lucide-react';
 import { linkify } from '../utils/textUtils';
 import type { Business, Promotion } from '../types/database';
 import { recordBusinessEvent } from '../lib/analytics';
@@ -11,7 +11,11 @@ interface PromotionWithBusiness extends Promotion {
     businesses: Business;
 }
 
-import { useHorizontalScroll } from '../hooks/useHorizontalScroll';
+import { CATEGORIES } from '../lib/categories';
+import { formatDate } from '../utils/dateUtils';
+import ChipRow from '../components/public/ChipRow';
+import SearchBox from '../components/public/SearchBox';
+import DetailSheet from '../components/public/DetailSheet';
 const DAYS = [
     { id: 0, name: 'Dom' },
     { id: 1, name: 'Lun' },
@@ -22,28 +26,9 @@ const DAYS = [
     { id: 6, name: 'Sáb' }
 ];
 
-const CATEGORIES = [
-    { name: 'Almacén', icon: '🛒' },
-    { name: 'Casa/Construcción', icon: '🏠' },
-    { name: 'Deportes', icon: '⚽' },
-    { name: 'Educación', icon: '📚' },
-    { name: 'Estética', icon: '💄' },
-    { name: 'Gastronomía', icon: '🍔' },
-    { name: 'Inmobiliaria', icon: '🏢' },
-    { name: 'Librería/Regalería', icon: '🎁' },
-    { name: 'Mascotas', icon: '🐾' },
-    { name: 'Moda', icon: '👕' },
-    { name: 'Otros', icon: '✨' },
-    { name: 'Salud', icon: '🏥' },
-    { name: 'Servicios', icon: '🛠️' },
-    { name: 'Tecnología', icon: '💻' },
-    { name: 'Vehículos', icon: '🚗' }
-];
 
 export default function Promotions() {
     const { loading: authLoading, isAdmin } = useAuth();
-    const dayScrollRef = useHorizontalScroll();
-    const catScrollRef = useHorizontalScroll();
     const [promotions, setPromotions] = useState<PromotionWithBusiness[]>([]);
     const [filteredPromos, setFilteredPromos] = useState<PromotionWithBusiness[]>([]);
     const [loading, setLoading] = useState(true);
@@ -63,63 +48,6 @@ export default function Promotions() {
             // But actually, we want it to stay for as long as the user is on this page from that hit.
         }
     }, [location.state]);
-
-    const [showDayLeft, setShowDayLeft] = useState(false);
-    const [showDayRight, setShowDayRight] = useState(false);
-    const [showCatLeft, setShowCatLeft] = useState(false);
-    const [showCatRight, setShowCatRight] = useState(false);
-
-    const updateDayArrows = () => {
-        const el = dayScrollRef.current;
-        if (el) {
-            setShowDayLeft(el.scrollLeft > 10);
-            setShowDayRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 10);
-        }
-    };
-
-    const updateCatArrows = () => {
-        const el = catScrollRef.current;
-        if (el) {
-            setShowCatLeft(el.scrollLeft > 10);
-            setShowCatRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 10);
-        }
-    };
-
-    const scroll = (ref: React.RefObject<HTMLDivElement | null>, direction: 'left' | 'right') => {
-        const el = ref.current;
-        if (el) {
-            const scrollAmount = el.clientWidth * 0.8;
-            el.scrollBy({
-                left: direction === 'left' ? -scrollAmount : scrollAmount,
-                behavior: 'smooth'
-            });
-        }
-    };
-
-    useEffect(() => {
-        const dayEl = dayScrollRef.current;
-        const catEl = catScrollRef.current;
-
-        if (dayEl) {
-            updateDayArrows();
-            dayEl.addEventListener('scroll', updateDayArrows);
-        }
-        if (catEl) {
-            updateCatArrows();
-            catEl.addEventListener('scroll', updateCatArrows);
-        }
-        window.addEventListener('resize', () => {
-            updateDayArrows();
-            updateCatArrows();
-        });
-
-        return () => {
-            dayEl?.removeEventListener('scroll', updateDayArrows);
-            catEl?.removeEventListener('scroll', updateCatArrows);
-            window.removeEventListener('resize', updateDayArrows);
-            window.removeEventListener('resize', updateCatArrows);
-        };
-    }, [promotions]);
 
     useEffect(() => {
         fetchPromotions();
@@ -199,247 +127,145 @@ export default function Promotions() {
         window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, '_blank');
     };
 
+    const today = new Date().getDay();
+    const accent = { '--section-accent': '#dc2626', '--section-accent-soft': 'rgba(220,38,38,0.1)' } as React.CSSProperties;
+    const countForDay = (d: number) => promotions.filter(p => p.days_of_week.includes(d)).length;
+    const sp = selectedPromotion;
+
     return (
-        <div className="container-wide" style={{ paddingTop: '1rem' }}>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: '800', marginBottom: '1.5rem', color: 'var(--text-main)' }}>Promociones</h1>
-
-            {/* Day Filter */}
-            <div className="categories-container" style={{ marginBottom: '1rem', position: 'relative' }}>
-                {showDayLeft && (
-                    <div className="carousel-arrow left" onClick={() => scroll(dayScrollRef, 'left')}>
-                        <ChevronLeft size={20} />
-                    </div>
-                )}
-                <div
-                    ref={dayScrollRef}
-                    style={{
-                        display: 'flex',
-                        overflowX: 'auto',
-                        gap: '0.2rem',
-                        paddingBottom: '0.5rem',
-                        scrollbarWidth: 'none',
-                        scrollSnapType: 'x mandatory',
-                        paddingRight: '40px'
-                    }}
-                >
-                    <div
-                        className={`category-pill ${selectedDay === null ? 'active' : ''}`}
-                        onClick={() => setSelectedDay(null)}
-                        style={{ padding: '8px 16px', minWidth: 'auto' }}
-                    >
-                        <span style={{ fontSize: '0.85rem', fontWeight: '600' }}>Todos</span>
-                    </div>
-                    {DAYS.map(day => (
-                        <div
-                            key={day.id}
-                            className={`category-pill ${selectedDay === day.id ? 'active' : ''}`}
-                            onClick={() => setSelectedDay(day.id)}
-                            style={{ padding: '8px 16px', minWidth: 'auto' }}
-                        >
-                            <span style={{ fontSize: '0.85rem', fontWeight: '600' }}>{day.name}</span>
-                        </div>
-                    ))}
+        <div className="container-wide section-page" style={accent}>
+            <div className="section-head">
+                <div>
+                    <h1>Promos</h1>
+                    <p>Descuentos y ofertas de negocios de la zona</p>
                 </div>
-                {showDayRight && (
-                    <div className="carousel-arrow right" onClick={() => scroll(dayScrollRef, 'right')}>
-                        <ChevronRight size={20} />
-                    </div>
-                )}
+                {!loading && <span className="section-count">{filteredPromos.length} promos</span>}
             </div>
 
-            {/* Category Filter */}
-            <div className="categories-container" style={{ position: 'relative' }}>
-                {showCatLeft && (
-                    <div className="carousel-arrow left" onClick={() => scroll(catScrollRef, 'left')}>
-                        <ChevronLeft size={20} />
-                    </div>
-                )}
-                <div
-                    ref={catScrollRef}
-                    style={{
-                        display: 'flex',
-                        overflowX: 'auto',
-                        gap: '0.2rem',
-                        paddingBottom: '0.5rem',
-                        scrollbarWidth: 'none',
-                        scrollSnapType: 'x mandatory',
-                        paddingRight: '40px'
-                    }}
-                >
-                    {CATEGORIES.map(cat => (
-                        <div
-                            key={cat.name}
-                            className={`category-pill ${selectedCategory === cat.name ? 'active' : ''}`}
-                            onClick={() => setSelectedCategory(selectedCategory === cat.name ? null : cat.name)}
-                        >
-                            <div className="category-icon">{cat.icon}</div>
-                            <span style={{ fontSize: '0.75rem', fontWeight: '500' }}>{cat.name}</span>
-                        </div>
-                    ))}
-                </div>
-                {showCatRight && (
-                    <div className="carousel-arrow right" onClick={() => scroll(catScrollRef, 'right')}>
-                        <ChevronRight size={20} />
-                    </div>
-                )}
-            </div>
-
-            <div style={{ position: 'relative', margin: '0 0 1.5rem' }}>
-                <Search size={20} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                <input
-                    type="text"
-                    className="input-field"
-                    style={{ paddingLeft: '50px', background: '#f3f4f6', border: 'none' }}
-                    placeholder="Buscar ofertas..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+            <div className="filter-bar">
+                <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Buscar promos o negocios..." />
+                <ChipRow<number | null>
+                    ariaLabel="Día"
+                    value={selectedDay}
+                    onChange={setSelectedDay}
+                    options={[
+                        { value: null, label: 'Todos los días' },
+                        ...[0, 1, 2, 3, 4, 5, 6].map(i => (today + i) % 7).map(d => ({
+                            value: d,
+                            label: d === today ? 'Hoy' : DAYS[d].name,
+                            badge: !loading ? <small>{countForDay(d)}</small> : undefined
+                        }))
+                    ]}
+                />
+                <ChipRow<string | null>
+                    ariaLabel="Rubros"
+                    value={selectedCategory}
+                    onChange={setSelectedCategory}
+                    options={[
+                        { value: null, label: 'Todos los rubros' },
+                        ...CATEGORIES.map(c => ({ value: c.name, label: c.name, icon: c.icon }))
+                    ]}
                 />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {loading ? (
-                    <div style={{ textAlign: 'center', padding: '2rem' }}>
-                        <div className="loading-spinner" style={{ margin: '0 auto 1rem' }}></div>
-                        <p>Cargando promos...</p>
-                    </div>
-                ) : (
-                    filteredPromos.length > 0 ? (
-                        filteredPromos.map(promo => (
-                            <div
-                                key={promo.id}
-                                className="business-card-h"
-                                style={{ cursor: 'pointer', border: 'none', minHeight: '120px', background: '#7f1d1d', color: 'white' }}
-                                onClick={() => {
-                                    recordBusinessEvent(promo.businesses.id, 'open', promo.id);
-                                    setSelectedPromotion(promo);
-                                }}
-                            >
-                                <div style={{ position: 'relative', width: '120px', height: '120px', flexShrink: 0 }}>
-                                    {(promo.image_url || promo.businesses.image_url) ? (
-                                        <img
-                                            src={promo.image_url || promo.businesses.image_url!}
-                                            alt={promo.title}
-                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                        />
-                                    ) : (
-                                        <div style={{ width: '100%', height: '100%', background: '#991b1b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                            <Tag size={32} color="#fca5a5" />
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="business-info" style={{ padding: '12px', justifyContent: 'flex-start' }}>
-                                    <span style={{ fontSize: '0.75rem', color: '#fca5a5', fontWeight: '700', marginBottom: '2px' }}>{promo.businesses.name}</span>
-                                    <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white', marginBottom: '4px', lineHeight: '1.2' }}>{promo.title}</h3>
-                                    <p style={{
-                                        fontSize: '0.85rem', color: '#fecaca',
-                                        display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical',
-                                        overflow: 'hidden', margin: '0 0 8px 0', lineHeight: '1.4'
-                                    }}>
-                                        {promo.description}
-                                    </p>
-                                </div>
-                            </div>
-                        ))
-                    ) : (
-                        <div style={{ textAlign: 'center', padding: '3rem 1rem', background: '#f9fafb', borderRadius: '16px' }}>
-                            <Tag size={48} color="#ccc" style={{ marginBottom: '1rem' }} />
-                            <h3 style={{ fontSize: '1.1rem', color: 'var(--text-main)', marginBottom: '0.5rem' }}>No hay promos para este día</h3>
-                            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Probá eligiendo otro día o buscando algo específico.</p>
-                        </div>
-                    )
-                )}
-            </div>
-
-            {selectedPromotion && (
-                <div style={{
-                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
-                    padding: '1rem'
-                }} onClick={() => setSelectedPromotion(null)}>
-                    <div
-                        style={{
-                            maxWidth: '500px', width: '100%', maxHeight: '90vh',
-                            background: 'white', borderRadius: '20px', position: 'relative',
-                            display: 'flex', flexDirection: 'column', overflow: 'hidden',
-                            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)'
-                        }}
-                        onClick={e => e.stopPropagation()}
-                    >
+            {loading ? (
+                <div className="list-grid">
+                    {[0, 1, 2].map(i => <div key={i} className="skeleton" style={{ height: 150 }} />)}
+                </div>
+            ) : filteredPromos.length > 0 ? (
+                <div className="list-grid">
+                    {filteredPromos.map(promo => (
                         <button
-                            onClick={() => setSelectedPromotion(null)}
-                            style={{
-                                position: 'absolute', right: '12px', top: '12px', background: 'rgba(255,255,255,0.8)',
-                                border: 'none', color: 'var(--text-main)', cursor: 'pointer', zIndex: 10,
-                                borderRadius: '50%', width: '36px', height: '36px', display: 'flex',
-                                alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)'
+                            type="button"
+                            key={promo.id}
+                            className="promo-card"
+                            onClick={() => {
+                                recordBusinessEvent(promo.businesses.id, 'open', promo.id);
+                                setSelectedPromotion(promo);
                             }}
                         >
-                            <X size={24} />
-                        </button>
-
-                        <div style={{ overflowY: 'auto', flex: 1 }}>
-                            {(selectedPromotion.image_url || selectedPromotion.businesses.image_url) && (
-                                <img
-                                    src={selectedPromotion.image_url || selectedPromotion.businesses.image_url!}
-                                    alt={selectedPromotion.title}
-                                    style={{ width: '100%', aspectRatio: '1/1', objectFit: 'cover' }}
-                                />
-                            )}
-
-                            <div style={{ padding: '1.5rem' }}>
-                                <span style={{ color: 'var(--primary)', fontWeight: '700', fontSize: '0.9rem' }}>{selectedPromotion.businesses.name}</span>
-                                <h2 style={{ fontSize: '1.75rem', margin: '0.5rem 0', fontWeight: '800' }}>{selectedPromotion.title}</h2>
-                                <p style={{ 
-                                    lineHeight: '1.6', 
-                                    color: 'var(--text-muted)', 
-                                    fontSize: '1rem',
-                                    whiteSpace: 'pre-wrap',
-                                    overflowWrap: 'break-word',
-                                    wordBreak: 'break-word'
-                                }}>
-                                    {linkify(selectedPromotion.description)}
-                                </p>
+                            <div className="promo-card-top">
+                                <div className="promo-media">
+                                    {(promo.image_url || promo.businesses.image_url) ? (
+                                        <img src={promo.image_url || promo.businesses.image_url!} alt={promo.title} loading="lazy" />
+                                    ) : (
+                                        <Tag size={28} color="#fecaca" />
+                                    )}
+                                </div>
+                                <div style={{ minWidth: 0 }}>
+                                    <div className="promo-biz">{promo.businesses.name}</div>
+                                    <h3>{promo.title}</h3>
+                                </div>
                             </div>
-                        </div>
+                            <div className="promo-card-bottom">
+                                {promo.description && <p>{promo.description}</p>}
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                    <div className="promo-days" aria-label="Días de la promo">
+                                        {[1, 2, 3, 4, 5, 6, 0].map(d => (
+                                            <span key={d} className={`${promo.days_of_week.includes(d) ? 'on' : ''} ${d === today ? 'today' : ''}`}>
+                                                {DAYS[d].name[0]}
+                                            </span>
+                                        ))}
+                                    </div>
+                                    {promo.valid_until && (
+                                        <span className="tag"><CalendarClock size={11} /> Hasta {formatDate(promo.valid_until)}</span>
+                                    )}
+                                </div>
+                            </div>
+                        </button>
+                    ))}
+                </div>
+            ) : (
+                <div className="empty-state">
+                    <Tag size={36} style={{ opacity: 0.4 }} />
+                    <h3>{selectedDay === today ? 'No hay promos para hoy' : 'No hay promos con estos filtros'}</h3>
+                    <p>Probá con otro día, otro rubro o buscando algo específico.</p>
+                    {(searchTerm || selectedCategory || selectedDay !== null) && (
+                        <button type="button" onClick={() => { setSearchTerm(''); setSelectedCategory(null); setSelectedDay(null); }}>Ver todas las promos</button>
+                    )}
+                </div>
+            )}
 
-                        <div style={{ padding: '1.25rem', borderTop: '1px solid var(--border-light)', display: 'flex', gap: '0.75rem', background: '#fff' }}>
-                            {selectedPromotion.businesses.phone && (
-                                <button
-                                    className="btn-whatsapp"
-                                    style={{ flex: 1, padding: '12px', justifyContent: 'center' }}
-                                    onClick={(e) => openWhatsApp(e, selectedPromotion.businesses.id, selectedPromotion.businesses.phone || '', selectedPromotion.id)}
-                                >
-                                    <MessageCircle size={20} fill="currentColor" /> WhatsApp
-                                </button>
-                            )}
-
+            {sp && (
+                <DetailSheet
+                    onClose={() => setSelectedPromotion(null)}
+                    image={sp.image_url || sp.businesses.image_url}
+                    imageAlt={sp.title}
+                    eyebrow={sp.businesses.name}
+                    title={sp.title}
+                    actions={<>
+                        {sp.businesses.phone && (
+                            <button className="btn-whatsapp" onClick={(e) => openWhatsApp(e, sp.businesses.id, sp.businesses.phone || '', sp.id)}>
+                                <MessageCircle size={20} fill="currentColor" /> WhatsApp
+                            </button>
+                        )}
+                        {sp.businesses.website_url && (
                             <button
                                 className="btn-web"
-                                style={{ flex: 1, padding: '12px', justifyContent: 'center', opacity: selectedPromotion.businesses.website_url ? 1 : 0.5 }}
                                 onClick={() => {
-                                    if (selectedPromotion.businesses.website_url) {
-                                        recordBusinessEvent(selectedPromotion.businesses.id, 'web', selectedPromotion.id);
-                                        const url = selectedPromotion.businesses.website_url.startsWith('http') ? selectedPromotion.businesses.website_url : `https://${selectedPromotion.businesses.website_url}`;
-                                        window.open(url, '_blank');
-                                    }
+                                    recordBusinessEvent(sp.businesses.id, 'web', sp.id);
+                                    const url = sp.businesses.website_url!.startsWith('http') ? sp.businesses.website_url! : `https://${sp.businesses.website_url}`;
+                                    window.open(url, '_blank');
                                 }}
-                                disabled={!selectedPromotion.businesses.website_url}
                             >
                                 <Globe size={20} /> Web
                             </button>
-
-                            {selectedPromotion.businesses.location_lat && selectedPromotion.businesses.location_lng && (
-                                <button
-                                    className="btn-map"
-                                    style={{ flex: 1, padding: '12px', justifyContent: 'center' }}
-                                    onClick={(e) => openMaps(e, selectedPromotion.businesses.id, selectedPromotion.businesses.location_lat || 0, selectedPromotion.businesses.location_lng || 0, selectedPromotion.id)}
-                                >
-                                    <MapPin size={20} /> Mapa
-                                </button>
-                            )}
-                        </div>
+                        )}
+                        {sp.businesses.location_lat && sp.businesses.location_lng && (
+                            <button className="btn-map" onClick={(e) => openMaps(e, sp.businesses.id, sp.businesses.location_lat || 0, sp.businesses.location_lng || 0, sp.id)}>
+                                <MapPin size={20} /> Mapa
+                            </button>
+                        )}
+                    </>}
+                >
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                        <span className="tag tag-accent">
+                            <CalendarClock size={11} /> {sp.days_of_week.length === 7 ? 'Todos los días' : [1, 2, 3, 4, 5, 6, 0].filter(d => sp.days_of_week.includes(d)).map(d => DAYS[d].name).join(', ')}
+                        </span>
+                        {sp.valid_until && <span className="tag">Válida hasta {formatDate(sp.valid_until)}</span>}
                     </div>
-                </div>
+                    <p className="sheet-text">{linkify(sp.description)}</p>
+                </DetailSheet>
             )}
         </div>
     );
