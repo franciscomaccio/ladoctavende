@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Shuffle, Share2, Download, Instagram, Loader2 } from 'lucide-react';
-import { isSubscriptionExpired } from '../utils/dateUtils';
 
 // Misma ubicación que el WeatherWidget (Docta, Córdoba)
 const WEATHER_LAT = -31.4629099;
@@ -589,7 +588,7 @@ export default function InstagramStoryGenerator({ businesses, categoryIcons }: P
     }, []);
 
     const eligible = useMemo(
-        () => businesses.filter(b => b.active && b.type !== 'classified' && !isSubscriptionExpired(b.subscription_expires_at)),
+        () => businesses.filter(b => b.active && b.type !== 'classified'),
         [businesses]
     );
 
