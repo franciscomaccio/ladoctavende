@@ -765,6 +765,9 @@ footer {
   }
 }
 
+@keyframes installSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 /* ===== Secciones públicas (Negocios, Promos, Clasificados, Info Útil, Publicar) ===== */
 .section-page {
   padding-top: 0.75rem;
