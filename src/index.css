@@ -971,25 +971,27 @@ footer {
 /* Tarjetas de listado */
 .list-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   margin-top: 0.5rem;
 }
 
 @media (min-width: 720px) {
   .list-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1100px) {
   .list-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 .list-card {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   gap: 12px;
   background: white;
   border: 1px solid var(--border-light);
@@ -1056,6 +1058,7 @@ footer {
 }
 
 .list-card-title {
+  overflow-wrap: anywhere;
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.25;
@@ -1067,6 +1070,7 @@ footer {
 }
 
 .list-card-desc {
+  overflow-wrap: anywhere;
   font-size: 0.82rem;
   color: var(--text-muted);
   line-height: 1.35;
@@ -1127,6 +1131,8 @@ footer {
 /* Promo: tarjeta tipo cupón */
 .promo-card {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   background: white;
@@ -1183,6 +1189,7 @@ footer {
 }
 
 .promo-card-top h3 {
+  overflow-wrap: anywhere;
   font-size: 1.1rem;
   font-weight: 800;
   line-height: 1.2;
@@ -1219,6 +1226,7 @@ footer {
 }
 
 .promo-card-bottom p {
+  overflow-wrap: anywhere;
   font-size: 0.85rem;
   color: var(--text-muted);
   line-height: 1.35;
@@ -1516,6 +1524,7 @@ footer {
 }
 
 .owner-card-head h3 {
+  overflow-wrap: anywhere;
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
